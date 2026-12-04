@@ -1,0 +1,3 @@
+[submodule "asteroid-ble-shell"]
+	path = asteroid-ble-shell
+	url = https://github.com/monperrus/asteroid-ble-shell

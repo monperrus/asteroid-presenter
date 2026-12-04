@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Turn the watch's Presenter presses into slide keys on this laptop.
+
+Subscribes over BLE to asteroid-btsyncd's media-command characteristic and
+sends Page_Down for NEXT (0x01) and Page_Up for PREVIOUS (0x00) to the
+focused X window with xdotool. Other media commands (play, pause, volume)
+are ignored. Holds the link through asteroid-ble-shell's ble_link, so it
+coexists with watch-autolock, and reconnects when the link drops.
+
+    presenter-remote AA:BB:CC:DD:EE:FF          # silent
+    presenter-remote AA:BB:CC:DD:EE:FF -v       # one line per press
+    presenter-remote AA:BB:CC:DD:EE:FF --dry-run -v   # print, send no key
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# ble_link: the asteroid-ble-shell submodule, next to this file (standalone
+# repository) or next to its folder (the prototypes repository it comes from).
+HERE = Path(__file__).resolve().parent
+for root in (HERE, HERE.parent):
+    if (root / "asteroid-ble-shell" / "client" / "ble_link.py").exists():
+        sys.path.insert(0, str(root / "asteroid-ble-shell" / "client"))
+        break
+
+MEDIA_COMMANDS = "00007005-0000-0000-0000-00a57e401d05"
+KEYS = {0x01: ("next", "Page_Down"), 0x00: ("previous", "Page_Up")}
+RETRY_S = 5
+POWER_SAMPLES, POWER_SAMPLE_S = 20, 0.1  # 2 s: a cycling adapter flips about every 0.4 s
+
+
+def key_for(data: bytes) -> tuple[str, str] | None:
+    """The (action, X key) for one notification, or None to ignore it."""
+    if len(data) != 1:
+        return None
+    return KEYS.get(data[0])
+
+
+def press(key: str, dry_run: bool) -> None:
+    if not dry_run:
+        subprocess.run(["xdotool", "key", "--clearmodifiers", key], check=False)
+
+
+def focused_window() -> str:
+    """The name of the X window that receives the keys, for -v."""
+    try:
+        out = subprocess.run(["xdotool", "getactivewindow", "getwindowname"],
+                             capture_output=True, text=True, timeout=2, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return "?"
+    return out.stdout.strip() or "?"
+
+
+def adapter_verdict(adapter: str, states: list[str], blueman: list[int]) -> str | None:
+    """What is wrong with the laptop's adapter, from PowerState samples; None if on."""
+    if not states:
+        return "no Bluetooth adapter on this laptop"
+    if set(states) == {"on"}:
+        return None
+    if len(set(states)) == 1:
+        return f"adapter {adapter} is {states[0]}: bluetoothctl power on"
+    hint = ("; blueman-manager (pid " + ", ".join(map(str, blueman)) + ") is running: "
+            "one left open across an adapter reset did this on 2026-12-04, close it") if blueman else ""
+    return (f"adapter {adapter} is power-cycling ({' '.join(dict.fromkeys(states))}): "
+            f"another program keeps switching it off and on{hint}")
+
+
+async def adapter_power_states(watch: str, adapter: str | None) -> tuple[str, list[str]]:
+    """The adapter that holds the watch and its PowerState, sampled over 2 s."""
+    from ble_link import _bluez_call, find_device_path
+    from dbus_fast import MessageType
+
+    path = (await find_device_path(watch, adapter)).rsplit("/", 1)[0]
+    states = []
+    for _ in range(POWER_SAMPLES):
+        reply = await _bluez_call(path, "org.freedesktop.DBus.Properties", "Get", "ss",
+                                  ["org.bluez.Adapter1", "PowerState"])
+        if reply.message_type != MessageType.METHOD_RETURN:
+            break
+        states.append(reply.body[0].value)
+        await asyncio.sleep(POWER_SAMPLE_S)
+    return path.rsplit("/", 1)[-1], states
+
+
+def blueman_managers() -> list[int]:
+    out = subprocess.run(["pgrep", "-x", "blueman-manager"], capture_output=True, text=True, check=False)
+    return [int(pid) for pid in out.stdout.split()]
+
+
+async def session(link: type, watch: str, adapter: str | None, dry_run: bool, verbose: bool) -> None:
+    async with link(watch, adapter) as client:
+        def on_notify(_handle: object, data: bytearray) -> None:
+            hit = key_for(bytes(data))
+            if hit is None:
+                return
+            action, key = hit
+            press(key, dry_run)
+            if verbose:
+                print(f"{time.strftime('%H:%M:%S')} {action} -> {key} to {focused_window()!r}", flush=True)
+
+        await client.start_notify(MEDIA_COMMANDS, on_notify)
+        if verbose:
+            print(f"listening on {watch}", flush=True)
+        while client.is_connected:
+            await asyncio.sleep(1)
+
+
+async def run(link: type, watch: str, adapter: str | None, dry_run: bool, verbose: bool,
+              diagnose=None) -> None:
+    """Hold the link forever. A laptop-side cause of a failure is said once, without -v."""
+    diagnose = diagnose or diagnose_adapter
+    said = None
+    while True:
+        try:
+            await session(link, watch, adapter, dry_run, verbose)
+        except Exception as e:  # noqa: BLE001 - BLE errors are many and varied; retry them all
+            if verbose:
+                print(f"link: {type(e).__name__}: {e}; retry in {RETRY_S} s", file=sys.stderr, flush=True)
+            verdict = await diagnose(watch, adapter)
+            if verdict != said:
+                print(verdict or "laptop adapter is on again", file=sys.stderr, flush=True)
+                said = verdict
+        await asyncio.sleep(RETRY_S)
+
+
+async def diagnose_adapter(watch: str, adapter: str | None) -> str | None:
+    try:
+        name, states = await adapter_power_states(watch, adapter)
+    except Exception:  # noqa: BLE001 - a diagnosis must never stop the retries
+        return None
+    return adapter_verdict(name, states, blueman_managers() if len(set(states)) > 1 else [])
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("watch", help="the watch's Bluetooth address")
+    ap.add_argument("--adapter", help="BlueZ adapter, e.g. hci1")
+    ap.add_argument("--dry-run", action="store_true", help="send no key, only report (with -v)")
+    ap.add_argument("-v", "--verbose", action="store_true", help="one line per press, and link errors")
+    a = ap.parse_args(argv)
+    try:
+        from ble_link import WatchLink
+    except ImportError as e:
+        print(f"{e}: needs the asteroid-ble-shell submodule (git submodule update --init) and bleak", file=sys.stderr)
+        return 1
+    if not a.dry_run and shutil.which("xdotool") is None:
+        print("xdotool not found", file=sys.stderr)
+        return 1
+    try:
+        asyncio.run(run(WatchLink, a.watch, a.adapter, a.dry_run, a.verbose))
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
