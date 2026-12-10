@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Presenter: press the watch's upper button and the laptop's slide moves on, over Bluetooth LE</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1222"/>
+      <stop offset="1" stop-color="#1b2740"/>
+    </linearGradient>
+    <radialGradient id="spot" cx="0.32" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#3b82f6" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="press" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fbbf24" stop-opacity="0.9"/>
+      <stop offset="0.45" stop-color="#f59e0b" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4b5563"/>
+      <stop offset="0.5" stop-color="#1f2937"/>
+      <stop offset="1" stop-color="#374151"/>
+    </linearGradient>
+    <linearGradient id="strap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1e2533"/>
+      <stop offset="0.5" stop-color="#2b3445"/>
+      <stop offset="1" stop-color="#1e2533"/>
+    </linearGradient>
+    <linearGradient id="slideIn" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.9"/>
+    </linearGradient>
+    <clipPath id="screenClip"><rect x="104" y="124" width="512" height="300" rx="6"/></clipPath>
+  </defs>
+
+  <!-- stage -->
+  <rect width="1200" height="620" rx="28" fill="url(#bg)"/>
+  <rect width="1200" height="620" rx="28" fill="url(#spot)"/>
+
+  <!-- laptop -->
+  <rect x="84" y="104" width="552" height="340" rx="18" fill="#111827" stroke="#374151" stroke-width="2"/>
+  <circle cx="360" cy="114" r="3" fill="#374151"/>
+  <g clip-path="url(#screenClip)">
+    <rect x="104" y="124" width="512" height="300" fill="#f8fafc"/>
+    <!-- the previous slide leaving to the left -->
+    <g opacity="0.35">
+      <rect x="40" y="124" width="64" height="300" fill="#e2e8f0"/>
+    </g>
+    <!-- current slide -->
+    <rect x="104" y="124" width="10" height="300" fill="#3b82f6"/>
+    <text x="140" y="180" font-size="30" font-weight="700" fill="#0f172a">Ideas that fit on a wrist</text>
+    <rect x="140" y="206" width="210" height="12" rx="6" fill="#cbd5e1"/>
+    <circle cx="146" cy="246" r="5" fill="#3b82f6"/>
+    <rect x="160" y="240" width="190" height="12" rx="6" fill="#94a3b8"/>
+    <circle cx="146" cy="278" r="5" fill="#3b82f6"/>
+    <rect x="160" y="272" width="160" height="12" rx="6" fill="#94a3b8"/>
+    <circle cx="146" cy="310" r="5" fill="#3b82f6"/>
+    <rect x="160" y="304" width="176" height="12" rx="6" fill="#94a3b8"/>
+    <!-- chart -->
+    <line x1="400" y1="350" x2="590" y2="350" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="410" y="290" width="30" height="60" rx="4" fill="#93c5fd"/>
+    <rect x="455" y="262" width="30" height="88" rx="4" fill="#60a5fa"/>
+    <rect x="500" y="236" width="30" height="114" rx="4" fill="#3b82f6"/>
+    <rect x="545" y="204" width="30" height="146" rx="4" fill="#f59e0b"/>
+    <!-- progress -->
+    <g fill="#cbd5e1">
+      <circle cx="140" cy="394" r="4"/><circle cx="154" cy="394" r="4"/><circle cx="168" cy="394" r="4"/>
+      <circle cx="182" cy="394" r="4"/><circle cx="196" cy="394" r="4"/><circle cx="210" cy="394" r="4"/>
+      <circle cx="238" cy="394" r="4"/><circle cx="252" cy="394" r="4"/><circle cx="266" cy="394" r="4"/>
+    </g>
+    <circle cx="224" cy="394" r="6" fill="#3b82f6"/>
+    <text x="596" y="400" font-size="16" fill="#64748b" text-anchor="end">7 / 10</text>
+    <!-- motion: the slide just arrived from the right -->
+    <rect x="566" y="124" width="50" height="300" fill="url(#slideIn)"/>
+  </g>
+  <!-- laptop base -->
+  <path d="M60 452 H660 L700 486 Q702 494 692 494 H28 Q18 494 20 486 Z" fill="#374151"/>
+  <path d="M300 452 H420 Q414 462 404 462 H316 Q306 462 300 452 Z" fill="#1f2937"/>
+  <!-- the key it receives -->
+  <g transform="translate(296 516)">
+    <rect width="128" height="40" rx="9" fill="#1f2937" stroke="#3b82f6" stroke-width="2"/>
+    <text x="64" y="26" font-size="17" font-weight="600" fill="#bfdbfe" text-anchor="middle">Page Down</text>
+  </g>
+
+  <!-- Bluetooth waves, watch to laptop -->
+  <g fill="none" stroke="#38bdf8" stroke-linecap="round">
+    <path d="M 748 252 A 60 60 0 0 0 748 348" stroke-width="6" opacity="0.95"/>
+    <path d="M 722 226 A 96 96 0 0 0 722 374" stroke-width="6" opacity="0.65"/>
+    <path d="M 696 200 A 132 132 0 0 0 696 400" stroke-width="6" opacity="0.35"/>
+  </g>
+  <g transform="translate(724 452)">
+    <circle r="22" fill="#0b1222" stroke="#38bdf8" stroke-width="2.5"/>
+    <path d="M -6 -9 L 7 3 L 0 10 V -10 L 7 -3 L -6 9" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+
+  <!-- watch: straps -->
+  <rect x="868" y="38" width="124" height="150" rx="22" fill="url(#strap)"/>
+  <rect x="868" y="412" width="124" height="170" rx="22" fill="url(#strap)"/>
+  <g stroke="#3b465a" stroke-width="2" stroke-dasharray="6 6">
+    <line x1="884" y1="52" x2="884" y2="176"/><line x1="976" y1="52" x2="976" y2="176"/>
+    <line x1="884" y1="424" x2="884" y2="568"/><line x1="976" y1="424" x2="976" y2="568"/>
+  </g>
+  <!-- press glow on the upper button -->
+  <circle cx="1066" cy="222" r="54" fill="url(#press)"/>
+  <g fill="none" stroke="#fbbf24" stroke-linecap="round">
+    <path d="M 1096 190 A 44 44 0 0 1 1096 254" stroke-width="3" opacity="0.8"/>
+    <path d="M 1110 176 A 64 64 0 0 1 1110 268" stroke-width="3" opacity="0.45"/>
+  </g>
+  <!-- buttons -->
+  <rect x="1052" y="207" width="26" height="30" rx="6" fill="#fbbf24" transform="rotate(-30 1065 222)"/>
+  <rect x="1052" y="363" width="26" height="30" rx="6" fill="#6b7280" transform="rotate(30 1065 378)"/>
+  <!-- case and screen -->
+  <circle cx="930" cy="300" r="156" fill="url(#case)"/>
+  <circle cx="930" cy="300" r="140" fill="#0a0a0a"/>
+  <circle cx="930" cy="300" r="132" fill="#000"/>
+  <!-- Presenter's screen, as the app draws it -->
+  <path d="M 912 226 L 954 268 L 912 310" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="930" y="358" font-size="25" fill="#ffffff" text-anchor="middle">7 sent</text>
+  <text x="930" y="396" font-size="15" fill="#e5e7eb" text-anchor="middle">top: next · bottom: back</text>
+
+  <!-- button labels -->
+  <text x="1124" y="208" font-size="20" font-weight="700" fill="#fbbf24">next</text>
+  <text x="1124" y="232" font-size="15" fill="#fcd34d">pressed</text>
+  <text x="1112" y="398" font-size="20" font-weight="700" fill="#9ca3af">back</text>
+
+</svg>

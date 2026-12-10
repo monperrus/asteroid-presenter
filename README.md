@@ -1,5 +1,7 @@
 # asteroid-presenter: an AsteroidOS watch as a slide clicker
 
+<img src="doc/presenter.svg" width="720" alt="Press the watch's upper button: the laptop gets Page Down over Bluetooth LE and the slide moves on">
+
 Open **Presenter** on the watch, run `presenter-remote` on the laptop, and:
 
 - upper button, or a tap on the right half: next slide (`Page_Down`);
