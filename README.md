@@ -39,9 +39,9 @@ until the link is up.
 ```sh
 git clone --recurse-submodules https://github.com/monperrus/asteroid-presenter
 cd asteroid-presenter
-uv run --no-project --with bleak ./presenter-remote AA:BB:CC:DD:EE:FF        # silent
-uv run --no-project --with bleak ./presenter-remote AA:BB:CC:DD:EE:FF -v     # one line per press, with the window it went to
-uv run --no-project --with bleak ./presenter-remote AA:BB:CC:DD:EE:FF --dry-run -v   # no key sent
+uv run --no-project --with bleak ./presenter-remote AA:BB:CC:DD:EE:FF        # silent; the address is remembered
+uv run --no-project --with bleak ./presenter-remote -v     # the remembered watch, one line per press, with the window it went to
+uv run --no-project --with bleak ./presenter-remote --dry-run -v   # no key sent
 ```
 
 It needs Python with `bleak`, `xdotool` and an X11 session. The link comes up

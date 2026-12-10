@@ -34,7 +34,8 @@ def test_dry_run_sends_nothing(monkeypatch):
     assert calls == [(["xdotool", "key", "--clearmodifiers", "Page_Down"],)]
 
 
-def test_missing_xdotool_fails(monkeypatch, capsys):
+def test_missing_xdotool_fails(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     monkeypatch.setattr(pr.shutil, "which", lambda _: None)
     assert pr.main(["AA:BB:CC:DD:EE:FF"]) == 1
     assert "xdotool" in capsys.readouterr().err
@@ -84,3 +85,17 @@ def test_run_says_each_diagnosis_once(capsys, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         pr.asyncio.run(pr.run(Down, "AA:BB", None, True, False, diagnose))
     assert capsys.readouterr().err.splitlines() == ["cycling", "laptop adapter is on again"]
+
+
+def test_given_watch_is_remembered(tmp_path):
+    saved = tmp_path / "asteroid-presenter" / "watch"
+    assert pr.resolve_watch("AA:BB:CC:DD:EE:FF", saved) == "AA:BB:CC:DD:EE:FF"
+    assert pr.resolve_watch(None, saved) == "AA:BB:CC:DD:EE:FF"
+    assert pr.resolve_watch("11:22:33:44:55:66", saved) == "11:22:33:44:55:66"
+    assert pr.resolve_watch(None, saved) == "11:22:33:44:55:66"
+
+
+def test_no_watch_given_nor_remembered_fails(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert pr.main([]) == 1
+    assert "give its address once" in capsys.readouterr().err

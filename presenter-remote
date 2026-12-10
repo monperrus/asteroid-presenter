@@ -7,14 +7,19 @@ focused X window with xdotool. Other media commands (play, pause, volume)
 are ignored. Holds the link through asteroid-ble-shell's ble_link, so it
 coexists with watch-autolock, and reconnects when the link drops.
 
-    presenter-remote AA:BB:CC:DD:EE:FF          # silent
-    presenter-remote AA:BB:CC:DD:EE:FF -v       # one line per press
-    presenter-remote AA:BB:CC:DD:EE:FF --dry-run -v   # print, send no key
+    presenter-remote AA:BB:CC:DD:EE:FF          # silent; remembers the watch
+    presenter-remote                            # the remembered watch
+    presenter-remote -v                         # one line per press
+    presenter-remote --dry-run -v               # print, send no key
+
+The last address given is kept in $XDG_CONFIG_HOME/asteroid-presenter/watch
+(~/.config by default).
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import shutil
 import subprocess
 import sys
@@ -33,6 +38,23 @@ MEDIA_COMMANDS = "00007005-0000-0000-0000-00a57e401d05"
 KEYS = {0x01: ("next", "Page_Down"), 0x00: ("previous", "Page_Up")}
 RETRY_S = 5
 POWER_SAMPLES, POWER_SAMPLE_S = 20, 0.1  # 2 s: a cycling adapter flips about every 0.4 s
+
+
+def saved_watch_file() -> Path:
+    config = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(config) / "asteroid-presenter" / "watch"
+
+
+def resolve_watch(given: str | None, saved: Path) -> str | None:
+    """The watch to use: the one given (then remembered), else the remembered one."""
+    if given:
+        if not saved.exists() or saved.read_text().strip() != given:
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            saved.write_text(given + "\n")
+        return given
+    if saved.exists():
+        return saved.read_text().strip() or None
+    return None
 
 
 def key_for(data: bytes) -> tuple[str, str] | None:
@@ -139,11 +161,17 @@ async def diagnose_adapter(watch: str, adapter: str | None) -> str | None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("watch", help="the watch's Bluetooth address")
+    ap.add_argument("watch", nargs="?",
+                    help="the watch's Bluetooth address; remembered, so needed only once")
     ap.add_argument("--adapter", help="BlueZ adapter, e.g. hci1")
     ap.add_argument("--dry-run", action="store_true", help="send no key, only report (with -v)")
     ap.add_argument("-v", "--verbose", action="store_true", help="one line per press, and link errors")
     a = ap.parse_args(argv)
+    watch = resolve_watch(a.watch, saved_watch_file())
+    if watch is None:
+        print(f"no watch remembered in {saved_watch_file()}: give its address once, "
+              "presenter-remote AA:BB:CC:DD:EE:FF (bluetoothctl devices Paired lists it)", file=sys.stderr)
+        return 1
     try:
         from ble_link import WatchLink
     except ImportError as e:
@@ -153,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         print("xdotool not found", file=sys.stderr)
         return 1
     try:
-        asyncio.run(run(WatchLink, a.watch, a.adapter, a.dry_run, a.verbose))
+        asyncio.run(run(WatchLink, watch, a.adapter, a.dry_run, a.verbose))
     except KeyboardInterrupt:
         pass
     return 0
